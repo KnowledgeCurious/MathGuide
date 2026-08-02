@@ -1711,6 +1711,273 @@ Answer these BEFORE collecting data. If you can't answer them, redesign the expe
 
   // ─────────────────────────────────────────────────────────────────────────
   {
+    id: "cyber-math",
+    icon: "🔐",
+    title: "Math for Cybersecurity",
+    subtitle: "Where number theory becomes encryption, logic becomes gates, and probability becomes risk",
+    concepts: [
+
+      {
+        id: "modular-arithmetic-crypto",
+        title: "Modular Arithmetic — The Engine of Encryption",
+        tags: ["cyber"],
+        chain: ["Clock math: numbers wrap around", "a mod n = remainder after dividing by n", "Modular exponentiation raises to a power, wrapping the whole way", "RSA locks a message using two huge primes", "Reversing it without the private key takes longer than the universe has existed"],
+        blurb: "Almost every encryption scheme you rely on — HTTPS, SSH, signed software — reduces to arithmetic where numbers wrap around like a clock. Modular math is the entire trick.",
+        detail: `<strong>What "mod" means:</strong>
+a mod n = the remainder when a is divided by n. 17 mod 5 = 2 (5 goes into 17 three times, remainder 2). It's exactly clock arithmetic: 14 o'clock mod 12 = 2 o'clock.
+
+<strong>Why cryptography lives here:</strong>
+Modular exponentiation (compute base^exponent mod n) is cheap to do FORWARD but expensive to undo without extra information. That one-way-with-a-trapdoor property is the entire foundation of public-key cryptography.
+
+<strong>RSA, the short version:</strong>
+1. Pick two huge prime numbers p and q. Compute n = p × q.
+2. Compute φ(n) = (p−1)(q−1) — Euler's totient, the count of numbers below n that share no factors with n.
+3. Pick a public exponent e (commonly 65537) such that gcd(e, φ(n)) = 1.
+4. Compute the private exponent d such that e × d ≡ 1 (mod φ(n)).
+5. Public key = (n, e). Private key = (n, d).
+
+<strong>Encrypt / decrypt:</strong>
+Encrypt: c = mᵉ mod n
+Decrypt: m = c^d mod n
+Both directions are modular exponentiation — fast with the right exponent, but finding d from just (n, e) requires factoring n back into p and q. For a 2048-bit n, that factoring is computationally infeasible with current classical computers.
+
+<strong>The hard problem underneath:</strong>
+Multiplying two 1000-digit primes together: instant. Taking that huge product and recovering the original two primes: no known efficient classical algorithm. That asymmetry — easy one way, brutally hard the other — is what "the math is the security" actually means.`,
+        shortcut: `Fast modular exponentiation (how computers actually do a^b mod n without astronomically large numbers):
+Repeated squaring — square and reduce mod n at every step instead of computing the full power first.
+3^13 mod 7: write 13 in binary (1101) → square-and-multiply through the bits, taking mod 7 after every multiplication. Numbers never blow up past size n².`,
+        memory: `Mod = clock math. "What time is it 50 hours after 3 o'clock?" is exactly a mod problem: (3+50) mod 12.
+RSA = a padlock anyone can click shut (public key, e) but only one specific key can open (private key, d).`,
+        examTip: `Common trap: mod of a negative number. In math (and most crypto contexts), −7 mod 3 = 2, not −1 — you always add n until the result lands in [0, n). Also: e must be coprime to φ(n), not to n itself — mixing those up breaks key generation.`,
+        facts: ["a mod n = remainder", "RSA: n = p×q", "φ(n)=(p−1)(q−1)", "e·d ≡ 1 (mod φ(n))", "encrypt: c=mᵉ mod n", "hard part: factoring n"]
+      },
+
+      {
+        id: "boolean-bitwise",
+        title: "Boolean Algebra & Bitwise Operations",
+        tags: ["cyber"],
+        chain: ["True/False collapses to 1/0", "AND, OR, NOT, XOR combine bits", "Truth tables define every gate exactly", "XOR is reversible — the workhorse of stream ciphers", "Every firewall rule, permission, and CPU instruction reduces to these four gates"],
+        blurb: "Every access-control rule, subnet mask, and stream cipher is Boolean algebra wearing a costume. Four gates — AND, OR, NOT, XOR — are all you need to describe any digital logic.",
+        detail: `<strong>The four gates:</strong>
+AND(a,b): 1 only if BOTH are 1. Used for masking — checking if specific bits are set.
+OR(a,b): 1 if EITHER is 1. Used for combining flags/permissions.
+NOT(a): flips the bit. 1 ↔ 0.
+XOR(a,b): 1 if the bits DIFFER, 0 if they match. The odd one out — and the most useful for security.
+
+<strong>XOR's special properties:</strong>
+• a XOR a = 0 (anything XORed with itself vanishes)
+• a XOR 0 = a (XOR with 0 changes nothing)
+• XOR is its own inverse: (a XOR b) XOR b = a
+
+That last property is why XOR encrypts AND decrypts with the identical operation: ciphertext = plaintext XOR key, then plaintext = ciphertext XOR key. Same key, same operation, both directions. This is the one-time pad — provably unbreakable IF the key is truly random, used only once, and as long as the message.
+
+<strong>Bitmasking in practice:</strong>
+Unix file permissions (rwxr-xr-x) are literally 3-bit groups combined with OR to build a permission set, and checked with AND to test if a specific permission is granted.
+Subnetting: a subnet mask ANDed with an IP address isolates the network portion from the host portion — the entire basis of routing decisions.
+
+<strong>Bit shifting:</strong>
+Left shift (<<) multiplies by 2 per shift. Right shift (>>) divides by 2 (per shift, dropping remainders). Used constantly for fast multiplication/division by powers of 2, and for packing multiple small values into one integer.`,
+        shortcut: `XOR swap trick (swap two variables with zero temp storage):
+a = a XOR b
+b = a XOR b   (now b = original a)
+c = a XOR b   (now a = original b)
+Same mechanism CPUs and old crypto libraries used before it was considered too clever to be readable.`,
+        memory: `XOR is a light switch you can flip twice to land back where you started. AND is a gate that needs BOTH keys turned. OR needs just one.`,
+        examTip: `Trap: XOR is NOT the same as OR — 1 XOR 1 = 0, but 1 OR 1 = 1. Also: reusing a one-time-pad key twice completely breaks it (XOR the two ciphertexts together and the key cancels out, leaving XOR of the two plaintexts — a famous real-world cryptanalysis technique).`,
+        facts: ["AND=both 1", "OR=either 1", "XOR=differ", "a XOR a=0", "XOR is self-inverse", "one-time pad = XOR cipher"]
+      },
+
+      {
+        id: "hashing-entropy-birthday",
+        title: "Hashing, Entropy & the Birthday Paradox",
+        tags: ["cyber"],
+        chain: ["A hash function maps any input to a fixed-size fingerprint", "Good hashes are one-way and collision-resistant", "Entropy measures unpredictability in bits", "The birthday paradox says collisions appear far sooner than intuition expects", "Password and hash strength are both just numbers games"],
+        blurb: "Why does a shared birthday among 23 strangers hit 50% odds? The same surprising math explains why hash collisions happen sooner than expected, and how many random bits a password actually needs.",
+        detail: `<strong>What a cryptographic hash must do:</strong>
+Take any input, output a fixed-length string (e.g. 256 bits for SHA-256). Must be: deterministic (same input → same output), fast to compute forward, effectively impossible to reverse, and collision-resistant (hard to find two different inputs with the same output). One flipped input bit should flip roughly half the output bits — the avalanche effect.
+
+<strong>Entropy — measuring unpredictability:</strong>
+Shannon entropy: H = −Σ p(x)·log₂(p(x)), measured in bits.
+For a password, if every character is chosen uniformly at random from a charset of size C, entropy = length × log₂(C).
+An 8-character password from lowercase letters only: 8 × log₂(26) ≈ 37.6 bits. Add uppercase, digits, symbols (charset ≈ 94): 8 × log₂(94) ≈ 52.4 bits. Length matters more than complexity per character — going to 12 random lowercase characters (12 × log₂(26) ≈ 56.4 bits) beats 8 mixed-case characters.
+
+<strong>The birthday paradox:</strong>
+With 23 people, the chance two share a birthday exceeds 50% — not because any ONE match is likely, but because there are C(23,2) = 253 PAIRS to check.
+General rule: with N possible values, you need roughly 1.25·√N random samples before a 50% chance of any collision — far fewer than N/2 intuition suggests.
+
+<strong>Why this matters for hash size:</strong>
+A 160-bit hash (SHA-1) has 2¹⁶⁰ possible outputs. Naively you'd think finding a collision needs ~2¹⁶⁰ tries. The birthday bound says you only need ~1.25·√(2¹⁶⁰) ≈ 2⁸⁰ tries — a "birthday attack." This is exactly why hash outputs must be roughly DOUBLE the bit-strength you actually want (SHA-256 gives ~128-bit collision resistance, not 256-bit).`,
+        shortcut: `Entropy shortcut: bits of security ≈ length × log₂(charset size). Memorize log₂(10)≈3.32, log₂(26)≈4.7, log₂(94)≈6.55 and you can estimate any password's strength in your head.
+Birthday-bound shortcut: collision likely after about √(2 × N) tries for N possible outputs.`,
+        memory: `23 strangers, 50% odds of a shared birthday — the "paradox" is just that pairs grow much faster than people. Same reason: a 160-bit hash space "feels" gigantic, but pairwise comparisons eat into it far quicker than your gut expects.`,
+        examTip: `Trap: a bigger hash output doesn't automatically mean secure — MD5 (128-bit) and SHA-1 (160-bit) are both considered broken because of cryptanalytic shortcuts, not because their output was too short. Bit length only bounds the BEST possible attack (brute force/birthday); a flawed algorithm can be broken far faster than that bound predicts.`,
+        facts: ["H=−Σp·log₂p", "bits=length×log₂(charset)", "birthday: ~1.25√N samples", "SHA-256 → ~128-bit collision safety", "avalanche effect", "MD5/SHA-1 = broken"]
+      },
+
+      {
+        id: "big-o-bruteforce",
+        title: "Big-O Notation & Why Brute Force Fails",
+        tags: ["cyber"],
+        chain: ["Big-O measures how work scales as input grows", "Polynomial time stays feasible as inputs grow", "Exponential time becomes impossible almost immediately", "Every extra character in a key multiplies the search space", "That growth gap is what makes strong encryption practically unbreakable"],
+        blurb: "Big-O notation isn't just an algorithms-class exercise — it's the reason a 16-character password is secure and an 8-character one isn't, and why doubling AES key length doesn't just double the effort to crack it.",
+        detail: `<strong>What Big-O describes:</strong>
+It classifies how the AMOUNT OF WORK grows as input size n grows, ignoring constants — the shape of the curve, not the exact number.
+Growth rates, smallest to largest: O(1) < O(log n) < O(n) < O(n log n) < O(n²) < O(2ⁿ) < O(n!).
+
+<strong>Polynomial vs exponential — the security dividing line:</strong>
+Polynomial (n, n², n³...): work grows manageably. Doubling input size might make a problem take 4× or 8× longer — annoying, but computers keep pace with faster hardware.
+Exponential (2ⁿ): work DOUBLES with every single unit added to n. A problem that takes 1 second at n=40 takes over 12 days at n=60, and outlives the sun at n=100. No hardware improvement rescues you from this curve — it always outruns Moore's Law.
+
+<strong>Why key/password length is exponential security:</strong>
+Each additional character in a key multiplies the total keyspace by the charset size. A key space of size 2ⁿ requires, on average, 2ⁿ⁻¹ guesses to brute force. AES-128 has a keyspace of 2¹²⁸ — even at a trillion guesses per second, exhausting it would take vastly longer than the age of the universe. AES-256 doesn't just double that difficulty, it SQUARES it (2¹²⁸ times harder than AES-128).
+
+<strong>P vs NP, briefly:</strong>
+"P" problems: solvable in polynomial time. "NP" problems: a proposed solution can be VERIFIED in polynomial time, even if finding one from scratch might not be. Whether P = NP is one of math's open questions. Integer factoring (RSA's foundation) isn't proven to be outside P — but no efficient classical algorithm has ever been found, which is the practical basis of its security.
+
+<strong>The quantum asterisk:</strong>
+Shor's algorithm, on a sufficiently large quantum computer, factors integers in polynomial time — which would break RSA's hard problem entirely. This is why "post-quantum cryptography" (lattice-based, hash-based schemes whose hard problems resist Shor's algorithm) is being standardized now, ahead of when such computers might exist at scale.`,
+        shortcut: `Estimating brute-force time: (keyspace size) ÷ (guesses per second) = seconds to exhaust.
+A keyspace of 2⁶⁴ at 10¹⁰ guesses/sec ≈ 58 years to fully exhaust (half that time, on average, to find one specific key).`,
+        memory: `Growth rate ladder: "constant, log, linear, linearithmic, quadratic, exponential, factorial" — each one is a different universe of "how bad does this get."
+Adding one character to a password isn't "a little harder" — it MULTIPLIES the search space by the charset size.`,
+        examTip: `Trap: marketing claims like "military-grade 256-bit encryption" sound like "2× as strong as 128-bit" — it's actually 2¹²⁸ times stronger, not 2×. Don't reason about key length linearly; the security gap is exponential.`,
+        facts: ["O(1)<O(log n)<O(n)<O(n²)<O(2ⁿ)", "keyspace 2ⁿ → ~2ⁿ⁻¹ avg guesses", "AES-256 ≠ 2× AES-128, it's squared", "P = solvable fast", "NP = verifiable fast", "Shor's algorithm breaks RSA on quantum HW"]
+      },
+
+    ]
+  },
+
+  // ─────────────────────────────────────────────────────────────────────────
+  {
+    id: "biochem-math",
+    icon: "🧪",
+    title: "Math for Biochemistry",
+    subtitle: "Equilibrium, kinetics, and energy — the math underneath every reaction",
+    concepts: [
+
+      {
+        id: "stoichiometry-ratios",
+        title: "Stoichiometry & Mole Ratios",
+        tags: ["chem"],
+        blurb: "A balanced chemical equation is a ratio statement, exactly like a recipe. The mole is just the unit that lets you convert between 'how many molecules' and 'how many grams' you can actually weigh.",
+        chain: ["Balanced equation = a fixed ratio of molecules", "Mole = a counting unit (6.022×10²³ of anything)", "Coefficients give the ratio, not the amount", "Convert grams ↔ moles ↔ molecules with dimensional analysis", "The limiting reactant caps how much product you can make"],
+        detail: `<strong>The balanced equation is a ratio:</strong>
+2H₂ + O₂ → 2H₂O means "2 molecules of H₂ react with 1 molecule of O₂ to make 2 molecules of water" — but it equally means 2 MOLES of H₂ with 1 mole O₂ making 2 moles H₂O. The coefficients are a ratio; you choose the scale.
+
+<strong>The mole — why chemistry needs it:</strong>
+Atoms are too small and numerous to count individually or weigh one at a time. A mole = 6.022×10²³ of something (Avogadro's number) — chosen specifically so that 1 mole of an element weighs exactly its atomic mass in grams. This bridges the countable (molecules) and the measurable (grams on a scale).
+
+<strong>Dimensional analysis — the conversion chain:</strong>
+Convert 10 g of H₂O to molecules:
+10 g × (1 mol / 18 g) × (6.022×10²³ molecules / 1 mol) = 3.34×10²³ molecules.
+Every step is a fraction that equals 1 (a mole of water always weighs 18 g), so units cancel like algebra — this is the same "chain of connected ideas" logic used throughout this entire guide.
+
+<strong>Limiting reactant:</strong>
+If you have 4 mol H₂ and 1 mol O₂ reacting via 2H₂ + O₂ → 2H₂O: the ratio needs 2 mol H₂ per 1 mol O₂. You have 4 mol H₂ available but only need 2 — so O₂ runs out first. O₂ is the limiting reactant; it caps the maximum product regardless of how much excess H₂ sits unused.
+
+<strong>Percent yield:</strong>
+% yield = (actual yield / theoretical yield) × 100.
+Theoretical yield comes from the limiting reactant's stoichiometry; actual yield is what you really measured in the lab (always ≤ theoretical, due to side reactions, incomplete reactions, and measurement loss).`,
+        shortcut: `Factor-label method: write every conversion as a fraction equal to 1, chain them so units cancel, and whatever's left is your answer's unit. If the units don't cancel to what you want, you multiplied when you should have divided (or vice versa) — flip the fraction.`,
+        memory: `Balanced equation = recipe card. The coefficients are ratios ("2 eggs per 1 cup flour"), not fixed amounts — you can scale the whole recipe up or down, as long as you keep the ratio.`,
+        examTip: `Trap: forgetting to balance the equation before doing any mole ratio math — an unbalanced equation gives a wrong ratio and every downstream number is wrong. Also: percent yield above 100% is a red flag, not a bonus — check for measurement or purity errors.`,
+        facts: ["1 mol = 6.022×10²³", "coefficients = ratio", "grams→moles→molecules", "limiting reactant caps yield", "%yield=actual/theoretical×100", "%yield >100% = error"]
+      },
+
+      {
+        id: "reaction-kinetics",
+        title: "Reaction Rates & Enzyme Kinetics (Michaelis–Menten)",
+        tags: ["chem"],
+        chain: ["Rate = how fast a concentration changes over time", "That's literally a derivative: −d[A]/dt", "Rate laws describe how rate depends on concentration", "Enzymes saturate — rate levels off as substrate increases", "Vmax and Km summarize an enzyme's entire behavior in two numbers"],
+        blurb: "A reaction's 'speed' is a derivative in disguise. And the way enzymes speed up and then plateau — the Michaelis-Menten curve — is one of the most recognizable shapes in all of biochemistry.",
+        detail: `<strong>Rate as a derivative:</strong>
+Reaction rate for A → products is rate = −d[A]/dt (concentration of A dropping over time) or +d[P]/dt (product forming over time). This connects directly to the derivative concept covered earlier in this guide — rate of change at an instant, not an average.
+
+<strong>Reaction order:</strong>
+Zero order: rate = k (constant — doesn't depend on concentration at all).
+First order: rate = k[A]. Integrating gives exponential decay: [A](t) = [A]₀·e^(−kt), with half-life t₁/₂ = ln(2)/k — the exact same math as radioactive decay and bacterial doubling time covered earlier, just running backward.
+Second order: rate = k[A]² (or k[A][B]).
+
+<strong>Michaelis–Menten enzyme kinetics:</strong>
+v = Vmax·[S] / (Km + [S])
+v = reaction velocity, [S] = substrate concentration, Vmax = maximum possible rate (enzyme fully saturated), Km = substrate concentration at which v = Vmax/2.
+• At low [S]: v ≈ (Vmax/Km)·[S] — looks first-order (linear-ish), rate scales with substrate.
+• At high [S]: v ≈ Vmax — looks zero-order, enzyme is saturated and adding more substrate barely helps.
+
+<strong>Linearizing it — Lineweaver–Burk plot:</strong>
+Take the reciprocal of both sides: 1/v = (Km/Vmax)·(1/[S]) + 1/Vmax.
+This is a straight line in 1/v vs 1/[S]. Slope = Km/Vmax, y-intercept = 1/Vmax — the exact same "take a curve, transform it into a line so a slope tells you the constant" trick used with log-linear plots elsewhere in this guide.`,
+        shortcut: `Km is a single number that tells you enzyme affinity: LOW Km = high affinity (needs very little substrate to work at half speed). HIGH Km = low affinity (needs lots of substrate around before it gets moving).`,
+        memory: `Km = the enzyme's appetite threshold. A hungry, high-affinity enzyme (low Km) grabs substrate even when there's barely any around. A picky, low-affinity enzyme (high Km) needs substrate everywhere before it bothers.`,
+        examTip: `Trap: confusing "saturated" (zero-order, rate ≈ Vmax, adding substrate does ~nothing) with "far below saturation" (first-order-like, rate scales with [S]). Also remember: Km is NOT the same as Ki (inhibitor constant) — don't mix them up on inhibition problems.`,
+        facts: ["rate = −d[A]/dt", "1st order: [A]=[A]₀e^(−kt)", "t½=ln(2)/k", "v=Vmax[S]/(Km+[S])", "Km=[S] at v=Vmax/2", "Lineweaver-Burk linearizes it"]
+      },
+
+      {
+        id: "henderson-hasselbalch",
+        title: "pH, pKa & the Henderson–Hasselbalch Equation",
+        tags: ["chem"],
+        chain: ["pH already means −log[H⁺]", "Every acid/base exists in equilibrium with its conjugate", "pKa = the pH where an acid is exactly half dissociated", "Henderson-Hasselbalch links pH, pKa, and the ratio of forms present", "Buffers resist pH change only near their pKa"],
+        blurb: "This equation is the log trick from earlier, rearranged to answer a different question: given how much acid vs base form is present, what's the pH — and given the pH, what fraction of a molecule is charged?",
+        detail: `<strong>Acid-base equilibrium:</strong>
+A weak acid HA dissociates: HA ⇌ H⁺ + A⁻, with equilibrium constant Ka = [H⁺][A⁻]/[HA].
+pKa = −log₁₀(Ka), exactly parallel to pH = −log₁₀[H⁺]. Small Ka (weak acid, doesn't dissociate much) = large pKa.
+
+<strong>The Henderson–Hasselbalch equation:</strong>
+pH = pKa + log([A⁻]/[HA])
+This comes directly from taking −log of the Ka expression and rearranging — same logarithm rules from the exponents & logs section, just pointed at a chemistry problem.
+
+<strong>Reading the ratio:</strong>
+When pH = pKa: log(1) = 0, so [A⁻] = [HA] — exactly half dissociated, half not.
+Each pH unit ABOVE pKa: ratio [A⁻]/[HA] multiplies by 10 (more deprotonated / charged form).
+Each pH unit BELOW pKa: ratio divides by 10 (more protonated / neutral form).
+
+<strong>Why biochemistry cares:</strong>
+Amino acid side chains (e.g. the carboxyl and amino groups, histidine's imidazole ring) each have their own pKa. Whether a side chain is charged or neutral AT PHYSIOLOGICAL pH (≈7.4) determines protein folding, enzyme active-site chemistry, and drug binding. A protein's isoelectric point (pI) — the pH where its net charge is zero — is calculated by averaging the pKa's flanking the neutral form.
+
+<strong>Buffers:</strong>
+A buffer resists pH change because it contains BOTH the acid and conjugate base form simultaneously — added H⁺ reacts with the base form, added OH⁻ reacts with the acid form. This only works well within about ±1 pH unit of the pKa (where both forms coexist in meaningful amounts); outside that window, one form dominates and the buffer is overwhelmed. The bicarbonate buffer system keeps human blood pH within a razor-thin range this exact way.`,
+        shortcut: `At pH = pKa, the ratio is exactly 1 (half and half). Move 1 pH unit away → ratio becomes 10:1 or 1:10. Move 2 units away → 100:1. You can estimate the dominant form's percentage without a calculator.`,
+        memory: `Henderson–Hasselbalch is just pH = −log[H⁺] wearing a different outfit — same logarithm, now solved for a ratio of two forms instead of a raw concentration.`,
+        examTip: `Trap: pKa is a fixed property of a specific acid/base pair (not something that changes with concentration), but the ACTUAL pH of a solution depends on the ratio present — don't confuse "the acid's pKa" with "the solution's pH." Also: buffers fail outside ~pKa ± 1 — don't assume a buffer works across the whole pH scale.`,
+        facts: ["Ka: HA⇌H⁺+A⁻", "pKa=−log(Ka)", "pH=pKa+log([A⁻]/[HA])", "pH=pKa → 50/50 split", "±1 pH unit → 10× ratio shift", "buffers work within ±1 of pKa"]
+      },
+
+      {
+        id: "thermodynamics-free-energy",
+        title: "Free Energy, Equilibrium & the Boltzmann Relationship",
+        tags: ["chem"],
+        chain: ["Reactions move toward lower free energy", "ΔG = ΔH − TΔS combines heat and disorder", "ΔG < 0 means spontaneous (energy is released)", "ΔG and the equilibrium constant are linked exponentially", "ΔG° = −RT·ln(K) ties thermodynamics directly to logarithms"],
+        blurb: "Whether a reaction happens on its own — and how far it proceeds before stopping — comes down to one number, ΔG, and one exponential relationship connecting it to the equilibrium constant K.",
+        detail: `<strong>Gibbs free energy:</strong>
+ΔG = ΔH − TΔS
+ΔH = enthalpy change (heat released/absorbed). ΔS = entropy change (disorder created/destroyed). T = absolute temperature (Kelvin).
+• ΔG < 0: exergonic / spontaneous — releases usable energy.
+• ΔG > 0: endergonic / non-spontaneous — requires an energy input to proceed.
+• ΔG = 0: system is at equilibrium.
+
+<strong>Coupling reactions in biochemistry:</strong>
+Many essential biological reactions have ΔG > 0 on their own (non-spontaneous) — for example, building complex molecules from simpler ones. Cells drive these by COUPLING them to ATP hydrolysis (ΔG very negative), so the combined ΔG of both reactions together is negative. This is the single most important trick in all of metabolism.
+
+<strong>The exponential link to equilibrium:</strong>
+ΔG° = −RT·ln(K)
+Rearranged: K = e^(−ΔG°/RT)
+R = gas constant, T = temperature, K = equilibrium constant (ratio of products to reactants at equilibrium).
+A more negative ΔG° → a larger K → equilibrium sits further toward products. This is the exact exponential/log relationship from the exponents & logs section, now describing chemical equilibrium instead of population growth.
+
+<strong>Rate vs spontaneity — the Arrhenius connection:</strong>
+ΔG tells you WHETHER a reaction is thermodynamically favorable — it says nothing about HOW FAST it happens. Rate is governed separately by activation energy: k = A·e^(−Ea/RT) (the Arrhenius equation). A reaction can be spontaneous (ΔG < 0) yet effectively not happen at a useful rate without a catalyst lowering Ea — which is exactly why enzymes exist: they don't change ΔG or K, they only speed up how fast equilibrium is reached.`,
+        shortcut: `At room temperature (25°C/298K), RT ≈ 0.593 kcal/mol (or 2.48 kJ/mol). Rule of thumb: roughly every 1.4 kcal/mol more negative ΔG° multiplies K by about 10 — useful for quick estimates without a calculator.`,
+        memory: `Free energy is a currency. Negative ΔG is a coin lying on the ground — the reaction happily picks it up on its own (spontaneous). Positive ΔG needs someone to hand you the coin first — that's what ATP hydrolysis does for coupled reactions.`,
+        examTip: `Trap: "spontaneous" (ΔG < 0) does NOT mean "fast." Diamond turning to graphite is spontaneous but takes geological time — activation energy, not ΔG, controls rate. That's exactly why enzymes are necessary even for thermodynamically favorable reactions.`,
+        facts: ["ΔG=ΔH−TΔS", "ΔG<0 = spontaneous", "ΔG°=−RT·ln(K)", "K=e^(−ΔG°/RT)", "Arrhenius: k=A·e^(−Ea/RT)", "enzymes change rate, not ΔG or K"]
+      },
+
+    ]
+  },
+
+  // ─────────────────────────────────────────────────────────────────────────
+  {
     id: "quick-reference",
     icon: "⚡",
     title: "Quick Reference",

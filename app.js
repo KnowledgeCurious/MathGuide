@@ -106,42 +106,68 @@ function setSidebarActive(sectionId) {
 }
 
 // ── Home ───────────────────────────────────────────────────────────────────
+let spotlightIndex = 0;
+
 function renderHome() {
   const total = ALL_CONCEPTS.length;
   const learned = learnedIds.size;
 
   mainEl.innerHTML = '';
-  const hero = el('div', { class: 'hero' });
 
-  hero.innerHTML = `
-    <h1>Your path to <span>Bioinformatics Math</span></h1>
-    <p class="hero-sub">One concept at a time. Every idea grounded in WHY before HOW. Built for your brain — puzzles, patterns, and elegant shortcuts.</p>
-    <div class="path-cards" id="pathCards"></div>
-    <div style="margin-bottom:16px">
-      <div class="detail-label">Your progress</div>
-      <div class="section-progress-bar" style="margin-bottom:8px">
-        <div class="section-progress-fill" style="width:${total ? Math.round(learned/total*100) : 0}%"></div>
+  const split = el('div', { class: 'hero-split' });
+  split.innerHTML = `
+    <div class="hero-main">
+      <div class="hero-glyphs">&Sigma;</div>
+      <div class="hero-eyebrow">
+        <span class="stat-num">+${total}</span>
+        <span class="stat-label">Concepts across ${SECTIONS.length} learning paths</span>
       </div>
-      <div style="font-size:13px;color:var(--text-muted)">${learned} of ${total} concepts marked as learned</div>
+      <h1 class="hero-headline">Learn <span class="glow">Math</span><br>From Zero</h1>
+      <p class="hero-sub">One concept at a time, no assumed background. Every idea grounded in WHY before HOW — built for anyone heading into Cybersecurity, Biochemistry, or Bioinformatics.</p>
+      <div class="hero-actions">
+        <button class="btn-pill" id="startLearningBtn">Start Learning <span class="circle-icon">&rarr;</span></button>
+      </div>
+      <div class="hero-path">
+        <div class="detail-label">The path, start to finish</div>
+        <div style="font-size:13px;color:var(--text-muted);line-height:1.85">
+          <strong style="color:var(--text)">1. Numbers & Algebra</strong> &rarr; Rebuild the foundation<br>
+          <strong style="color:var(--text)">2. Functions & Graphs</strong> &rarr; Visualize relationships<br>
+          <strong style="color:var(--text)">3. Probability & Statistics</strong> &rarr; The language of evidence and risk<br>
+          <strong style="color:var(--text)">4. Linear Algebra & Trigonometry</strong> &rarr; Matrices, vectors, angles<br>
+          <strong style="color:var(--text)">5. Calculus</strong> &rarr; Rates of change, optimization<br>
+          <strong style="color:var(--text)">6. Cybersecurity Math</strong> &rarr; Modular arithmetic, entropy, encryption<br>
+          <strong style="color:var(--text)">7. Biochemistry Math</strong> &rarr; Kinetics, equilibrium, free energy<br>
+          <strong style="color:var(--text)">8. Bioinformatics Math</strong> &rarr; Put it all together
+        </div>
+      </div>
     </div>
-    <div style="padding:20px;background:var(--bg2);border:1px solid var(--border);border-radius:10px;max-width:600px">
-      <div class="detail-label">The Path to Bioinformatics</div>
-      <div style="font-size:13px;color:var(--text-muted);line-height:1.8">
-        <strong style="color:var(--text)">1. Numbers & Algebra</strong> → Rebuild the foundation<br>
-        <strong style="color:var(--text)">2. Functions & Graphs</strong> → Visualize relationships<br>
-        <strong style="color:var(--text)">3. Probability & Statistics</strong> → The language of science<br>
-        <strong style="color:var(--text)">4. Linear Algebra</strong> → Matrices = gene expression tables<br>
-        <strong style="color:var(--text)">5. Calculus</strong> → Rates of change, optimization<br>
-        <strong style="color:var(--text)">6. Bioinformatics Math</strong> → Put it all together
+    <div class="spotlight" id="spotlight">
+      <div class="spotlight-nav">
+        <div class="spotlight-links"><span>Paths</span><span>Progress</span></div>
+        <div class="spotlight-index" id="spotlightIndex">01</div>
+      </div>
+      <div class="spotlight-stage">
+        <button class="circle-btn small" id="spotlightPrev" aria-label="Previous path">&lsaquo;</button>
+        <span class="spotlight-icon" id="spotlightIcon"></span>
+        <button class="circle-btn small" id="spotlightNext" aria-label="Next path">&rsaquo;</button>
+      </div>
+      <div class="spotlight-caption" id="spotlightCaption"></div>
+      <div class="spotlight-dots" id="spotlightDots"></div>
+      <div class="spotlight-desc-label" id="spotlightDescLabel">This path covers</div>
+      <div class="spotlight-desc-text" id="spotlightDesc"></div>
+      <div class="spotlight-footer">
+        <button class="circle-btn" id="spotlightDiscover" aria-label="Open this path">&#8599;</button>
+        <span class="discover-label">Discover</span>
       </div>
     </div>
   `;
+  mainEl.appendChild(split);
 
-  const cards = hero.querySelector('#pathCards');
+  const cards = el('div', { class: 'path-cards', id: 'pathCards' });
   SECTIONS.forEach(section => {
-    const total = section.concepts.length;
+    const secTotal = section.concepts.length;
     const done = section.concepts.filter(c => learnedIds.has(c.id)).length;
-    const pct = total ? Math.round(done / total * 100) : 0;
+    const pct = secTotal ? Math.round(done / secTotal * 100) : 0;
 
     const card = el('div', { class: 'path-card' });
     card.innerHTML = `
@@ -151,7 +177,7 @@ function renderHome() {
       <div class="path-card-progress">
         <div class="path-card-bar" style="width:${pct}%"></div>
       </div>
-      <div class="path-card-count">${done}/${total} concepts · ${pct}%</div>
+      <div class="path-card-count">${done}/${secTotal} concepts · ${pct}%</div>
     `;
     card.addEventListener('click', () => {
       currentSection = section.id;
@@ -160,8 +186,70 @@ function renderHome() {
     });
     cards.appendChild(card);
   });
+  mainEl.appendChild(cards);
 
-  mainEl.appendChild(hero);
+  const progressBlock = el('div', { class: 'home-progress' });
+  progressBlock.innerHTML = `
+    <div class="detail-label">Your progress</div>
+    <div class="section-progress-bar" style="margin-bottom:8px">
+      <div class="section-progress-fill" style="width:${total ? Math.round(learned/total*100) : 0}%"></div>
+    </div>
+    <div style="font-size:13px;color:var(--text-muted)">${learned} of ${total} concepts marked as learned</div>
+  `;
+  mainEl.appendChild(progressBlock);
+
+  document.getElementById('startLearningBtn').addEventListener('click', () => {
+    currentSection = SECTIONS[0].id;
+    renderSection(SECTIONS[0].id);
+    setSidebarActive(SECTIONS[0].id);
+  });
+
+  initSpotlight();
+}
+
+// ── Spotlight carousel (home hero side panel) ───────────────────────────────
+function initSpotlight() {
+  const indexEl = document.getElementById('spotlightIndex');
+  const iconEl = document.getElementById('spotlightIcon');
+  const captionEl = document.getElementById('spotlightCaption');
+  const descEl = document.getElementById('spotlightDesc');
+  const dotsEl = document.getElementById('spotlightDots');
+  const prevBtn = document.getElementById('spotlightPrev');
+  const nextBtn = document.getElementById('spotlightNext');
+  const discoverBtn = document.getElementById('spotlightDiscover');
+
+  dotsEl.innerHTML = '';
+  SECTIONS.forEach((_, i) => {
+    const dot = el('span', {});
+    dot.addEventListener('click', () => { spotlightIndex = i; paintSpotlight(); });
+    dotsEl.appendChild(dot);
+  });
+
+  function paintSpotlight() {
+    const section = SECTIONS[spotlightIndex];
+    indexEl.textContent = String(spotlightIndex + 1).padStart(2, '0');
+    iconEl.textContent = section.icon;
+    captionEl.textContent = section.title;
+    descEl.textContent = section.subtitle;
+    dotsEl.querySelectorAll('span').forEach((d, i) => d.classList.toggle('active', i === spotlightIndex));
+  }
+
+  prevBtn.addEventListener('click', () => {
+    spotlightIndex = (spotlightIndex - 1 + SECTIONS.length) % SECTIONS.length;
+    paintSpotlight();
+  });
+  nextBtn.addEventListener('click', () => {
+    spotlightIndex = (spotlightIndex + 1) % SECTIONS.length;
+    paintSpotlight();
+  });
+  discoverBtn.addEventListener('click', () => {
+    const section = SECTIONS[spotlightIndex];
+    currentSection = section.id;
+    renderSection(section.id);
+    setSidebarActive(section.id);
+  });
+
+  paintSpotlight();
 }
 
 // ── Section View ───────────────────────────────────────────────────────────
@@ -393,11 +481,13 @@ function el(tag, attrs = {}, text = '') {
 
 function tagLabel(tag) {
   return {
-    num:  'Numbers',
-    alg:  'Algebra',
-    calc: 'Calculus',
-    stat: 'Stats',
-    bio:  'BioInfo'
+    num:   'Numbers',
+    alg:   'Algebra',
+    calc:  'Calculus',
+    stat:  'Stats',
+    bio:   'BioInfo',
+    cyber: 'Cyber',
+    chem:  'Chem'
   }[tag] || tag;
 }
 
